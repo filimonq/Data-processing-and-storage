@@ -1,0 +1,5 @@
+{:paths ["."]
+ :deps  {}
+
+ :aliases
+ {:run {:main-opts ["-e" "(require 'task-c6) (task-c6/run)"]}}}
