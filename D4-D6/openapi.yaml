@@ -1,0 +1,259 @@
+openapi: 3.0.3
+info:
+  title: Flight Booking System API
+  version: 1.3.0
+servers:
+  - url: /api/v1
+
+paths:
+  # 1. Города
+  /cities:
+    get:
+      summary: Список всех доступных городов
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/City'
+
+  # 2. Аэропорты
+  /airports:
+    get:
+      summary: Список всех аэропортов
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Airport'
+
+  # 3. Аэропорты в городе
+  /cities/{city_name}/airports:
+    get:
+      summary: Аэропорты в конкретном городе
+      parameters:
+        - name: city_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # 4. Входящее расписание
+  /airports/{airport_code}/schedule/inbound:
+    get:
+      summary: Входящее расписание
+      parameters:
+        - name: airport_code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}$'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InboundFlight'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # 5. Исходящее расписание
+  /airports/{airport_code}/schedule/outbound:
+    get:
+      summary: Исходящее расписание
+      parameters:
+        - name: airport_code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}$'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OutboundFlight'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # 6. Поиск рейсов
+  /flights/search:
+    get:
+      summary: Поиск маршрутов
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string }
+        - name: departure_date
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: booking_class
+          in: query
+          required: true
+          schema: { type: string, enum: [Economy, Comfort, Business] }
+        - name: max_connections
+          in: query
+          schema: { type: integer, enum: [-1, 0, 1, 2, 3], default: -1 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FlightSearchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  # 7. Бронирование
+  /bookings:
+    post:
+      summary: Создать бронь
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  book_ref: { type: string, example: "2EW1SQ" }
+
+  # 8. Онлайн-регистрация (Исправлено!)
+  /check-in:
+    post:
+      summary: Онлайн-регистрация
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckInRequest'
+      responses:
+        '200':
+          description: Регистрация успешна, выдан посадочный талон
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardingPass'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  responses:
+    NotFound:
+      description: Ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    BadRequest:
+      description: Ошибка в параметрах
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    City:
+      type: object
+      properties:
+        city_name: { type: string }
+
+    Airport:
+      type: object
+      properties:
+        airport_code: { type: string }
+        airport_name: { type: string }
+        city: { type: string }
+
+    InboundFlight:
+      type: object
+      properties:
+        days_of_week: { type: array, items: { type: integer } }
+        arrival_time: { type: string }
+        flight_no: { type: string }
+        origin: { type: string }
+
+    OutboundFlight:
+      type: object
+      properties:
+        days_of_week: { type: array, items: { type: integer } }
+        departure_time: { type: string }
+        flight_no: { type: string }
+        destination: { type: string }
+
+    FlightSearchResult:
+      type: object
+      properties:
+        route_no: { type: string }
+        departure: { type: string, format: date-time }
+        arrival: { type: string, format: date-time }
+        connections: { type: integer }
+        price: { type: number }
+
+    BookingRequest:
+      type: object
+      required: [flight_id, passenger_name, passenger_id, booking_class]
+      properties:
+        flight_id: { type: integer }
+        passenger_name: { type: string }
+        passenger_id: { type: string }
+        booking_class: { type: string, enum: [Economy, Comfort, Business] }
+
+    CheckInRequest:
+      type: object
+      required: [ticket_no, flight_id, seat_no]
+      properties:
+        ticket_no: { type: string }
+        flight_id: { type: integer }
+        seat_no: { type: string }
+
+    BoardingPass:
+      type: object
+      properties:
+        ticket_no: { type: string }
+        flight_id: { type: integer }
+        boarding_no: { type: integer, description: "Номер посадки" }
+        seat_no: { type: string, description: "Место" }
+        boarding_time: { type: string, format: date-time, description: "Время посадки" }
+
+    Error:
+      type: object
+      properties:
+        message: { type: string }
