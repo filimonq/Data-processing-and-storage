@@ -1,7 +1,6 @@
 openapi: 3.0.3
 info:
   title: Flight Booking System API
-  description: Полная спецификация Task D5. Исправлены ответы чекина и ошибки расписания.
   version: 1.3.0
 servers:
   - url: /api/v1
