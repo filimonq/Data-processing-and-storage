@@ -40,3 +40,7 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+people.xml
+normalized.xml
+warnings.txt
