@@ -21,6 +21,15 @@ application {
 }
 
 dependencies {
+    // ── JAXB API (интерфейсы) ─────────────────────────────────────────────────
+    // Jakarta JAXB 4.x — современная версия (пакет jakarta.xml.bind.*)
+    implementation 'jakarta.xml.bind:jakarta.xml.bind-api:4.0.0'
+
+    // ── JAXB Runtime (реализация) ─────────────────────────────────────────────
+    // GlassFish/Metro — стандартная реализация JAXB
+    runtimeOnly 'org.glassfish.jaxb:jaxb-runtime:4.0.5'
+
+    // ── Тесты ─────────────────────────────────────────────────────────────────
     testImplementation platform('org.junit:junit-bom:5.10.0')
     testImplementation 'org.junit.jupiter:junit-jupiter'
 }

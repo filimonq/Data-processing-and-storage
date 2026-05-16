@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+    <!-- =====================================================================
+         people.xsd — строгая схема для нормализованного файла персон
+         Использует xs:ID / xs:IDREF для ссылок между персонами
+         ===================================================================== -->
+
+    <!-- Корневой элемент -->
+    <xs:element name="people">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="person" type="PersonType"
+                            minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+            <!-- сколько уникальных персон в файле -->
+            <xs:attribute name="uniqueCount" type="xs:nonNegativeInteger" use="required"/>
+        </xs:complexType>
+
+        <!-- Ограничение: все id персон должны быть уникальны (xs:ID уже гарантирует это,
+             но явно ставим key для ясности) -->
+        <xs:key name="personKey">
+            <xs:selector xpath="person"/>
+            <xs:field xpath="@id"/>
+        </xs:key>
+
+        <!-- Все ref-атрибуты должны ссылаться на существующие id -->
+        <xs:keyref name="spouseRef"        refer="personKey"><xs:selector xpath="person/spouses/spouse"/><xs:field xpath="@ref"/></xs:keyref>
+        <xs:keyref name="motherRef"        refer="personKey"><xs:selector xpath="person/parents/mothers/mother"/><xs:field xpath="@ref"/></xs:keyref>
+        <xs:keyref name="fatherRef"        refer="personKey"><xs:selector xpath="person/parents/fathers/father"/><xs:field xpath="@ref"/></xs:keyref>
+        <xs:keyref name="otherParentRef"   refer="personKey"><xs:selector xpath="person/parents/otherParents/parent"/><xs:field xpath="@ref"/></xs:keyref>
+        <xs:keyref name="sonRef"           refer="personKey"><xs:selector xpath="person/children/sons/son"/><xs:field xpath="@ref"/></xs:keyref>
+        <xs:keyref name="daughterRef"      refer="personKey"><xs:selector xpath="person/children/daughters/daughter"/><xs:field xpath="@ref"/></xs:keyref>
+        <xs:keyref name="childUnknownRef"  refer="personKey"><xs:selector xpath="person/children/childrenUnknown/child"/><xs:field xpath="@ref"/></xs:keyref>
+        <xs:keyref name="brotherRef"       refer="personKey"><xs:selector xpath="person/siblings/brothers/brother"/><xs:field xpath="@ref"/></xs:keyref>
+        <xs:keyref name="sisterRef"        refer="personKey"><xs:selector xpath="person/siblings/sisters/sister"/><xs:field xpath="@ref"/></xs:keyref>
+        <xs:keyref name="siblingUnknownRef" refer="personKey"><xs:selector xpath="person/siblings/siblingsUnknown/sibling"/><xs:field xpath="@ref"/></xs:keyref>
+    </xs:element>
+
+    <!-- =================== Типы =================== -->
+
+    <!-- Персона -->
+    <xs:complexType name="PersonType">
+        <xs:sequence>
+            <xs:element name="name"     type="NameType"/>
+            <xs:element name="gender"   type="GenderType"/>
+            <xs:element name="spouses"  type="SpousesType"/>
+            <xs:element name="parents"  type="ParentsType"/>
+            <xs:element name="children" type="ChildrenType"/>
+            <xs:element name="siblings" type="SiblingsType"/>
+            <xs:element name="meta"     type="MetaType"/>
+        </xs:sequence>
+        <!-- xs:ID — гарантирует уникальность в документе -->
+        <xs:attribute name="id"     type="xs:ID"      use="required"/>
+        <!-- realId = true если id взят из исходника, false = синтетический -->
+        <xs:attribute name="realId" type="xs:boolean" use="required"/>
+    </xs:complexType>
+
+    <!-- Перечисление допустимых значений пола -->
+    <xs:simpleType name="GenderType">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="male"/>
+            <xs:enumeration value="female"/>
+            <xs:enumeration value="unknown"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <!-- Имя: first / last — оба необязательны (данные могут быть неполными) -->
+    <xs:complexType name="NameType">
+        <xs:sequence>
+            <xs:element name="first" type="xs:string" minOccurs="0"/>
+            <xs:element name="last"  type="xs:string" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- Ссылка на другую персону по xs:IDREF -->
+    <xs:complexType name="PersonRefType">
+        <xs:attribute name="ref" type="xs:IDREF" use="required"/>
+    </xs:complexType>
+
+    <!-- Супруги -->
+    <xs:complexType name="SpousesType">
+        <xs:sequence>
+            <!-- ссылки на персон из этого же файла -->
+            <xs:element name="spouse"     type="PersonRefType" minOccurs="0" maxOccurs="unbounded"/>
+            <!-- имена супругов, которых нет в файле как отдельных записей -->
+            <xs:element name="spouseName" type="xs:string"     minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- Родители: разделены на матерей, отцов и прочих -->
+    <xs:complexType name="ParentsType">
+        <xs:sequence>
+            <xs:element name="mothers"      type="MothersType"/>
+            <xs:element name="fathers"      type="FathersType"/>
+            <xs:element name="otherParents" type="OtherParentsType"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="MothersType">
+        <xs:sequence>
+            <xs:element name="mother"     type="PersonRefType" minOccurs="0" maxOccurs="unbounded"/>
+            <xs:element name="motherName" type="xs:string"     minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="FathersType">
+        <xs:sequence>
+            <xs:element name="father"     type="PersonRefType" minOccurs="0" maxOccurs="unbounded"/>
+            <xs:element name="fatherName" type="xs:string"     minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="OtherParentsType">
+        <xs:sequence>
+            <xs:element name="parent" type="PersonRefType" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- Дети: разделены на сыновей, дочерей и неизвестного пола + имена без ID -->
+    <xs:complexType name="ChildrenType">
+        <xs:sequence>
+            <xs:element name="sons">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="son" type="PersonRefType" minOccurs="0" maxOccurs="unbounded"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="daughters">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="daughter" type="PersonRefType" minOccurs="0" maxOccurs="unbounded"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="childrenUnknown">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="child" type="PersonRefType" minOccurs="0" maxOccurs="unbounded"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="childrenNames">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="childName" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+        </xs:sequence>
+        <!-- задекларированное число детей из исходника (для проверки консистентности) -->
+        <xs:attribute name="declared" type="xs:nonNegativeInteger"/>
+    </xs:complexType>
+
+    <!-- Братья и сёстры -->
+    <xs:complexType name="SiblingsType">
+        <xs:sequence>
+            <xs:element name="brothers">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="brother" type="PersonRefType" minOccurs="0" maxOccurs="unbounded"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="sisters">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="sister" type="PersonRefType" minOccurs="0" maxOccurs="unbounded"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="siblingsUnknown">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="sibling" type="PersonRefType" minOccurs="0" maxOccurs="unbounded"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+            <xs:element name="siblingsNames">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="siblingName" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- Метаданные: сколько записей из исходника было смержено в эту персону -->
+    <xs:complexType name="MetaType">
+        <xs:sequence>
+            <xs:element name="sourceEntries" type="xs:nonNegativeInteger"/>
+        </xs:sequence>
+    </xs:complexType>
+
+</xs:schema>
